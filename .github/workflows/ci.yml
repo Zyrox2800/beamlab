@@ -1,0 +1,32 @@
+name: BeamLab checks
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  numerical:
+    runs-on: ubuntu-24.04
+    strategy:
+      matrix:
+        python: ['3.10', '3.12', '3.13']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -m unittest discover -s tests -v
+      - run: python -m beamlab.benchmark --output convergence.csv
+      - run: node --check beamlab/static/app.js
+  browser:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: python -m pip install playwright==1.51.0
+      - run: python -m playwright install --with-deps chromium
+      - run: python scripts/browser_smoke.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: beamlab-screenshot
+          path: artifacts/beamlab.png
